@@ -77,7 +77,7 @@ $("#signupForm").onsubmit=e=>{e.preventDefault();let phone=$("#suPhone").value.t
 // LTNC SUPABASE FACEBOOK AUTH
 const ltncSupabase = window.supabase.createClient(
   "https://xzvoloxgacbzuspfjtzu.supabase.co",
-  "sb_publishable_0Mv1NVWI5UrHAx3-L-REPLACE-WITH-YOUR-PUBLISHABLE-KEY"
+  "sb_publishable_0Mv1NVWI5UrHAx3-L-sb_publishable_0Mv1NVWI5UrHAx3-L-QrEww_CO-1-z6c"
 );
 
 async function ltncFacebookLogin() {
