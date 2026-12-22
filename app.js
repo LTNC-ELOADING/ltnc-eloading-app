@@ -74,8 +74,27 @@ if($("#resetDemo"))$("#resetDemo").onclick=()=>{if(confirm("Delete all local dem
 $$(".tab").forEach(b=>b.onclick=()=>showAuth(b.dataset.auth));
 $("#loginForm").onsubmit=e=>{e.preventDefault();let u=db.users.find(x=>x.phone===$("#loginPhone").value.trim()&&x.password===$("#loginPass").value);if(!u)return toast("Incorrect mobile number or password.");enter(u)};
 $("#signupForm").onsubmit=e=>{e.preventDefault();let phone=$("#suPhone").value.trim(),name=$("#suName").value.trim(),pass=$("#suPass").value;if(pass!==$("#suConfirm").value)return toast("Passwords do not match.");if(!/^09\d{9}$/.test(phone)||db.users.some(u=>u.phone===phone))return toast("Invalid or already registered number.");let u={id:Date.now(),name,phone,password:pass,role:"RETAILER",ap:0,lp:0,status:"PENDING"};db.users.push(u);save();toast("Account created. Demo login available.");enter(u)};
-$("#facebookBtn").onclick=()=>toast("Facebook login needs Meta OAuth app setup; this button is a placeholder.");
-if($("#facebookSignupBtn"))$("#facebookSignupBtn").onclick=()=>toast("Facebook signup needs Meta OAuth app setup; this button is a placeholder.");
+// LTNC SUPABASE FACEBOOK AUTH
+const ltncSupabase = window.supabase.createClient(
+  "https://xzvoloxgacbzuspfjtzu.supabase.co",
+  "sb_publishable_0Mv1NVWI5UrHAx3-L-REPLACE-WITH-YOUR-PUBLISHABLE-KEY"
+);
+
+async function ltncFacebookLogin() {
+  const { error } = await ltncSupabase.auth.signInWithOAuth({
+    provider: "facebook",
+    options: {
+      redirectTo: "https://ltnc-eloading.github.io/ltnc-eloading-app/"
+    }
+  });
+
+  if (error) toast("Facebook Login Error: " + error.message);
+}
+
+$("#facebookBtn").onclick = ltncFacebookLogin;
+if ($("#facebookSignupBtn")) {
+  $("#facebookSignupBtn").onclick = ltncFacebookLogin;
+}
 $("#logoutBtn").onclick=()=>{current=null;sessionStorage.removeItem(SESSION);showAuth()};
 $("#menuToggle").onclick=()=>$("#sidebar").classList.toggle("open");
 $("#nav").onclick=e=>{let b=e.target.closest("[data-page]");if(b)nav(b.dataset.page)};
