@@ -98,6 +98,106 @@ if ($("#facebookSignupBtn")) {
 $("#logoutBtn").onclick=()=>{current=null;sessionStorage.removeItem(SESSION);showAuth()};
 $("#menuToggle").onclick=()=>$("#sidebar").classList.toggle("open");
 $("#nav").onclick=e=>{let b=e.target.closest("[data-page]");if(b)nav(b.dataset.page)};
-let remembered=sessionStorage.getItem(SESSION);if(remembered){let u=db.users.find(x=>x.phone===remembered);if(u)enter(u);else showAuth()}else showAuth();
+
+async function bootLtncAuth() {
+  const { data: { session }, error } =
+    await ltncSupabase.auth.getSession();
+
+  if (error) {
+    console.error(error);
+    showAuth("login");
+    return;
+  }
+
+  if (!session) {
+    let remembered = sessionStorage.getItem(SESSION);
+    let u = db.users.find(x => x.phone === remembered);
+    if (u) enter(u);
+    else showAuth("login");
+    return;
+  }
+
+  const authUser = session.user;
+
+  let { data: profile, error: profileError } =
+    await ltncSupabase
+      .from("profiles")
+      .select("*")
+      .eq("id", authUser.id)
+      .maybeSingle();
+
+  if (profileError || !profile) {
+    console.error(profileError);
+    toast("Hindi ma-load ang LTNC profile.");
+    return;
+  }
+
+  let phone = profile.phone;
+
+  if (!phone) {
+    phone = prompt(
+      "Welcome to LTouch N Connect!\nIlagay ang iyong 11-digit mobile number:"
+    );
+
+    if (!phone || !/^09\d{9}$/.test(phone.trim())) {
+      toast("Kailangan ang valid na mobile number.");
+      await ltncSupabase.auth.signOut();
+      showAuth("login");
+      return;
+    }
+
+    phone = phone.trim();
+
+    const { error: phoneError } =
+      await ltncSupabase.rpc("set_ltnc_phone", {
+        p_phone: phone
+      });
+
+    if (phoneError) {
+      console.error(phoneError);
+      toast("Hindi na-save ang mobile number: " + phoneError.message);
+      return;
+    }
+  }
+
+  let user = db.users.find(x => x.authId === authUser.id);
+
+  if (!user) {
+    if (db.users.some(x => x.phone === phone)) {
+      toast("May existing local account na gumagamit ng number na ito. Makipag-ugnayan sa Owner.");
+      await ltncSupabase.auth.signOut();
+      showAuth("login");
+      return;
+    }
+
+    user = {
+      id: Date.now(),
+      authId: authUser.id,
+      name: profile.full_name ||
+        authUser.user_metadata?.full_name ||
+        authUser.user_metadata?.name ||
+        "LTNC Customer",
+      phone: phone,
+      password: "",
+      role: profile.role || "RETAILER",
+      ap: 0,
+      lp: 0,
+      status: profile.status || "PENDING"
+    };
+
+    db.users.push(user);
+  } else {
+    user.phone = phone;
+    user.name = profile.full_name || user.name;
+    user.role = profile.role || "RETAILER";
+  }
+
+  save();
+  enter(user);
+  toast("Facebook login successful!");
+}
+
+bootLtncAuth();
+
 setInterval(()=>{if(!$("#shell").classList.contains("hidden"))$("#today").textContent=stamp()},30000);
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
