@@ -1,3 +1,5 @@
+import { auth, db } from "./firebase-config.js";
+
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const KEY="ltnc_demo_v1", SESSION="ltnc_session";
 const gateways=["225687","09501353795","09999083566"];
